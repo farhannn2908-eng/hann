@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULIZNET Attendance</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#eef3f9;color:#172b43}
+header{background:linear-gradient(135deg,#071b35,#0875c2);color:white;padding:25px 20px;border-radius:0 0 25px 25px}
+header h2{margin:0}
+.container{max-width:480px;margin:auto;padding:18px}
+.card{background:white;padding:20px;border-radius:17px;margin-bottom:15px;box-shadow:0 4px 15px #0001}
+input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #d8e0e9;border-radius:10px}
+button{padding:13px;border:0;border-radius:10px;background:#0875c2;color:white;font-weight:bold;cursor:pointer}
+.full{width:100%;margin-top:10px}
+.green{background:#159765}
+.red{background:#d94c58}
+.hidden{display:none}
+.stat{background:#edf6ff;padding:15px;border-radius:12px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+.table{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<header>
+<h2>ULIZNET</h2>
+<p>ATTENDANCE MANAGEMENT SYSTEM</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="login">
+<h3>Login Aplikasi</h3>
+
+<select id="role">
+<option value="pegawai">Pegawai</option>
+<option value="admin">Admin</option>
+</select>
+
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+
+<button class="full" onclick="login()">LOGIN SEKARANG</button>
+
+<p style="font-size:12px;color:#777">
+Admin: admin / uliznet123<br>
+Pegawai: farhan / farhan123
+</p>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="card">
+Selamat datang, <b id="nama"></b>
+<button class="red" onclick="logout()" style="float:right">Keluar</button>
+</div>
+
+<div id="pegawaiPage" class="hidden">
+<div class="card">
+<h3>Absensi Pegawai</h3>
+<p id="tanggal"></p>
+<h2 id="jam">00:00:00</h2>
+
+<div class="stat">
+Jam Masuk: <b id="masuk">-</b>
+</div>
+<div class="stat">
+Jam Pulang: <b id="pulang">-</b>
+</div>
+
+<button class="full green" id="btnMasuk" onclick="absen('masuk')">ABSEN MASUK</button>
+<button class="full" id="btnPulang" onclick="absen('pulang')">ABSEN PULANG</button>
+</div>
+
+<div class="card">
+<h3>Riwayat Absensi Saya</h3>
+<div id="riwayat"></div>
+</div>
+</div>
+
+<div id="adminPage" class="hidden">
+<div class="card">
+<h3>Dashboard Admin</h3>
+<div class="stat">Total Pegawai: <b id="total">1</b></div>
+<div class="stat">Pegawai Hadir Hari Ini: <b id="hadir">0</b></div>
+</div>
+
+<div class="card">
+<h3>Daftar Pegawai</h3>
+<p>Nama: Farhan</p>
+<p>Username: farhan</p>
+<p>Status: Pegawai</p>
+</div>
+
+<div class="card">
+<h3>Rekap Semua Absensi</h3>
+<div id="semuaRiwayat"></div>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+let akun=null;
+const KEY="uliznet_absensi_farhan";
+
+function data(){
+return JSON.parse(localStorage.getItem(KEY)||"[]");
+}
+function simpan(d){
+localStorage.setItem(KEY,JSON.stringify(d));
+}
+function tanggal(){
+let d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function waktu(){
+return new Date().toLocaleTimeString("id-ID",{hour12:false});
+}
+
+function login(){
+let role=document.getElementById("role").value;
+let u=document.getElementById("username").value.trim();
+let p=document.getElementById("password").value;
+
+if(role==="admin"&&u==="admin"&&p==="uliznet123"){
+akun={nama:"Administrator",username:"admin",role:"admin"};
+}else if(role==="pegawai"&&u==="farhan"&&p==="farhan123"){
+akun={nama:"Farhan",username:"farhan",role:"pegawai"};
+}else{
+alert("Username atau password salah!");
+return;
+}
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+document.getElementById("nama").innerText=akun.nama;
+
+if(akun.role==="admin"){
+document.getElementById("adminPage").classList.remove("hidden");
+tampilkanAdmin();
+}else{
+document.getElementById("pegawaiPage").classList.remove("hidden");
+tampilkanPegawai();
+}
+}
+
+function logout(){
+location.reload();
+}
+
+function absen(jenis){
+let d=data();
+let t=tanggal();
+let r=d.find(x=>x.username===akun.username&&x.tanggal===t);
+
+if(!r){
+r={nama:akun.nama,username:akun.username,tanggal:t,masuk:"",pulang:""};
+d.push(r);
+}
+
+if(jenis==="masuk"){
+if(r.masuk)return alert("Sudah absen masuk!");
+r.masuk=waktu();
+}else{
+if(!r.masuk)return alert("Absen masuk terlebih dahulu!");
+if(r.pulang)return alert("Sudah absen pulang!");
+r.pulang=waktu();
+}
+
+simpan(d);
+tampilkanPegawai();
+alert("Absensi berhasil disimpan!");
+}
+
+function tampilkanPegawai(){
+let r=data().find(x=>x.username===akun.username&&x.tanggal===tanggal());
+
+document.getElementById("masuk").innerText=r?.masuk||"-";
+document.getElementById("pulang").innerText=r?.pulang||"-";
+document.getElementById("btnMasuk").disabled=!!r?.masuk;
+document.getElementById("btnPulang").disabled=!r?.masuk||!!r?.pulang;
+
+let list=data().filter(x=>x.username===akun.username).reverse();
+document.getElementById("riwayat").innerHTML=tabel(list);
+}
+
+function tabel(list){
+if(!list.length)return "<p>Belum ada absensi.</p>";
+
+return '<div class="table"><table><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th></tr>'+
+list.map(x=>`<tr><td>${x.tanggal}</td><td>${x.masuk||"-"}</td><td>${x.pulang||"-"}</td></tr>`).join("")+
+'</table></div>';
+}
+
+function tampilkanAdmin(){
+let d=data();
+document.getElementById("hadir").innerText=
+d.filter(x=>x.tanggal===tanggal()&&x.masuk).length;
+document.getElementById("semuaRiwayat").innerHTML=tabel(d.slice().reverse());
+}
+
+function updateJam(){
+let d=new Date();
+document.getElementById("jam").innerText=d.toLocaleTimeString("id-ID");
+document.getElementById("tanggal").innerText=d.toLocaleDateString("id-ID",{dateStyle:"full"});
+}
+setInterval(updateJam,1000);
+updateJam();
+</script>
+
+</body>
+</html>
